@@ -55,7 +55,7 @@ def verify(case, directory, source_hashes=None):
     return features
 
 
-async def load(case, features, url, lecturer_code):
+async def load(case, features, url, lecturer_code, *, reuse_profile=False):
     engine = create_async_engine(url)
     try:
         async with async_sessionmaker(engine, expire_on_commit=False)() as db:
@@ -71,20 +71,32 @@ async def load(case, features, url, lecturer_code):
             student_code = f"OULAD-{case['student_id']}"
             existing_student = (await db.execute(select(StudentProfile).where(
                 StudentProfile.student_code == student_code))).scalar_one_or_none()
-            if existing_student is not None:
+            if existing_student is not None and not reuse_profile:
                 raise ValueError("OULAD student already exists; import is not repeatable")
+            if existing_student is not None and existing is not None:
+                existing_enrollment = (await db.execute(select(StudentEnrollment.id).where(
+                    StudentEnrollment.student_id == existing_student.id,
+                    StudentEnrollment.presentation_id == existing.id,
+                ))).scalar_one_or_none()
+                if existing_enrollment is not None:
+                    return
             model, artifact = await model_registry.active(db)
             presentation = existing or CoursePresentation(
                 course_id=course.id, code_presentation=presentation_code,
                 start_date=None, module_presentation_length=case["module_length"])
-            user = User(email=f"oulad-{case['student_id']}@example.invalid",
-                        hashed_password=get_password_hash(secrets.token_urlsafe(32)),
-                        full_name=f"OULAD #{case['student_id']} (dữ liệu lịch sử)", roles=[role])
-            db.add_all([presentation, user])
+            db.add(presentation)
+            observed = case["features"]
+            profile = existing_student
+            if profile is None:
+                user = User(email=f"oulad-{case['student_id']}@example.invalid",
+                            hashed_password=get_password_hash(secrets.token_urlsafe(32)),
+                            full_name=f"OULAD #{case['student_id']} (dữ liệu lịch sử)", roles=[role])
+                db.add(user)
+                await db.flush()
+                profile = StudentProfile(user_id=user.id, student_code=student_code, gender=observed["gender"],
+                                         highest_education=observed["highest_education"], age_band=observed["age_band"])
+                db.add(profile)
             await db.flush()
-            profile = StudentProfile(user_id=user.id, student_code=student_code, gender=features.gender,
-                                     highest_education=features.highest_education, age_band=features.age_band)
-            db.add(profile)
             assignment = (await db.execute(select(CourseLecturer).where(
                 CourseLecturer.presentation_id == presentation.id,
                 CourseLecturer.lecturer_id == lecturer.id))).scalar_one_or_none()
@@ -92,9 +104,13 @@ async def load(case, features, url, lecturer_code):
                 db.add(CourseLecturer(presentation_id=presentation.id, lecturer_id=lecturer.id))
             await db.flush()
             enrollment = StudentEnrollment(student_id=profile.id, presentation_id=presentation.id,
-                                            studied_credits=int(features.studied_credits),
-                                            date_registration=features.date_registration)
+                                            studied_credits=int(observed["studied_credits"]),
+                                            date_registration=observed["date_registration"])
             db.add(enrollment)
+            if features is None:
+                await db.commit()
+                print(f"Imported roster only: {presentation_code} / {student_code}; no prediction")
+                return
             await db.flush()
             metadata = {"support_evidence": {
                 "timeline": "relative_course_day", "snapshot_day": case["cutoff_day"],

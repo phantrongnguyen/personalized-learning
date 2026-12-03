@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StudentFeatures, FeatureGroup } from '@shared/types';
+import React, { useEffect, useState } from 'react';
+import { StudentFeatures, FeatureGroup, FeatureFieldDefinition } from '@shared/types';
 import { FIELDS, PRESETS, DEFAULT_FEATURES } from '@shared/constants';
 import { UserX, UserCheck, RotateCcw, Search, Loader2 } from 'lucide-react';
 import { DashboardGuide } from './DashboardGuide';
@@ -11,6 +11,19 @@ interface FeatureFormProps {
   loading: boolean;
 }
 
+export const FEATURE_FORM_ID = 'prediction-feature-form';
+
+function numericError(field: FeatureFieldDefinition, raw: string): string | undefined {
+  if (!raw.trim()) return 'Vui lòng nhập một giá trị.';
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return 'Vui lòng nhập một số hợp lệ.';
+  if (field.min !== undefined && field.max !== undefined && (value < field.min || value > field.max)) {
+    return `Vui lòng nhập giá trị từ ${field.min} đến ${field.max}.`;
+  }
+  if (field.min !== undefined && value < field.min) return `Vui lòng nhập giá trị từ ${field.min} trở lên.`;
+  if (field.step !== 'any' && !Number.isInteger(value)) return 'Vui lòng nhập số nguyên.';
+}
+
 export const FeatureForm: React.FC<FeatureFormProps> = ({
   features,
   onChange,
@@ -18,6 +31,16 @@ export const FeatureForm: React.FC<FeatureFormProps> = ({
   loading,
 }) => {
   const [activeGroup, setActiveGroup] = useState<FeatureGroup>('activity');
+  const [drafts, setDrafts] = useState<Partial<Record<keyof StudentFeatures, string>>>({});
+  const [invalidField, setInvalidField] = useState<keyof StudentFeatures | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+
+  useEffect(() => {
+    if (invalidField) {
+      document.getElementById(invalidField)?.focus();
+      setInvalidField(null);
+    }
+  }, [activeGroup, invalidField]);
 
   const handleInputChange = (key: keyof StudentFeatures, val: string | number) => {
     onChange({
@@ -27,6 +50,8 @@ export const FeatureForm: React.FC<FeatureFormProps> = ({
   };
 
   const handleApplyPreset = (type: 'weak' | 'good' | 'reset') => {
+    setDrafts({});
+    setShowErrors(false);
     if (type === 'reset') {
       onChange(DEFAULT_FEATURES);
     } else {
@@ -113,25 +138,39 @@ export const FeatureForm: React.FC<FeatureFormProps> = ({
 
       {/* Fields Grid */}
       <form
+        id={FEATURE_FORM_ID}
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          if (loading) return;
+          const invalid = FIELDS.find((field) => field.type === 'number'
+            && numericError(field, drafts[field.key] ?? String(features[field.key])));
+          if (invalid) {
+            setShowErrors(true);
+            setActiveGroup(invalid.group);
+            setInvalidField(invalid.key);
+            return;
+          }
+          setShowErrors(false);
           onSubmit();
         }}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
           {currentFields.map((field) => {
             const val = features[field.key];
+            const raw = drafts[field.key] ?? String(val);
+            const error = field.type === 'number' && showErrors ? numericError(field, raw) : undefined;
 
             return (
               <div
                 key={field.key}
                 className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700/80 transition-colors"
               >
-                <div className="flex items-baseline justify-between mb-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 mb-1">
                   <label htmlFor={field.key} className="text-xs font-semibold text-slate-200">
                     {field.label}
                   </label>
-                  <span className="text-[10px] font-mono text-slate-500">{field.hint}</span>
+                  <span className="break-all text-[10px] font-mono text-slate-500">{field.hint}</span>
                 </div>
 
                 {field.type === 'select' ? (
@@ -148,16 +187,28 @@ export const FeatureForm: React.FC<FeatureFormProps> = ({
                     ))}
                   </select>
                 ) : (
-                  <input
-                    id={field.key}
-                    type="number"
-                    step={field.step ?? 1}
-                    min={field.min}
-                    max={field.max}
-                    value={val as number}
-                    onChange={(e) => handleInputChange(field.key, parseFloat(e.target.value) || 0)}
-                    className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-750 text-slate-100 text-xs sm:text-sm font-mono focus:border-brand-500 focus:outline-none"
-                  />
+                  <>
+                    <input
+                      id={field.key}
+                      type="number"
+                      step={field.step ?? 1}
+                      min={field.min}
+                      max={field.max}
+                      required
+                      value={raw}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${field.key}-error` : undefined}
+                      onChange={(e) => {
+                        const value = e.currentTarget.value;
+                        setDrafts((previous) => ({ ...previous, [field.key]: value }));
+                        if (!numericError(field, value)) handleInputChange(field.key, Number(value));
+                      }}
+                      className={`w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border text-slate-100 text-xs sm:text-sm font-mono focus:border-brand-500 focus:outline-none ${
+                        error ? 'border-rose-500' : 'border-slate-750'
+                      }`}
+                    />
+                    {error && <p id={`${field.key}-error`} className="mt-1 text-xs text-rose-400">{error}</p>}
+                  </>
                 )}
               </div>
             );

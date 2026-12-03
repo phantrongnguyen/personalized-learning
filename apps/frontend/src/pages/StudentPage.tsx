@@ -4,7 +4,6 @@ import {
   StudentCourseItem,
   StudentProfileDetail,
   StudentRiskPrediction,
-  StudentRadarData,
   StudentTaskItem,
   StudentHelpRequestItem,
 } from '@shared/types';
@@ -12,20 +11,19 @@ import {
   getStudentCoursesApi,
   getStudentProfileApi,
   getStudentRiskPredictionApi,
-  getStudentRadarApi,
   getStudentTasksApi,
   completeStudentTaskApi,
   getStudentHelpRequestsApi,
   createHelpRequestApi,
 } from '../services/api';
 import { Avatar } from '../components/common/Avatar';
+import { StudentSupportPlanPanel } from '../components/student/StudentSupportPlan';
 import {
   GraduationCap,
   Loader2,
   AlertTriangle,
   ShieldCheck,
   CheckCircle2,
-  Lightbulb,
   Send,
   ClipboardList,
   HelpCircle,
@@ -34,7 +32,10 @@ import {
   Phone,
   User,
   CalendarDays,
+  ListChecks,
 } from 'lucide-react';
+
+const DETAIL_REVEAL_MS = 2000;
 
 export const StudentPage: React.FC = () => {
   const { apiBase, addToast, user, setCurrentView, studentEnrollmentToOpen, clearStudentEnrollmentToOpen } = useApp();
@@ -61,13 +62,22 @@ export const StudentPage: React.FC = () => {
   const selectionRef = useRef(selectedEnrollment);
   selectionRef.current = selectedEnrollment;
   const [prediction, setPrediction] = useState<StudentRiskPrediction | null>(null);
-  const [radar, setRadar] = useState<StudentRadarData | null>(null);
   const [tasks, setTasks] = useState<StudentTaskItem[]>([]);
   const [helpRequests, setHelpRequests] = useState<StudentHelpRequestItem[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [strategyStage, setStrategyStage] = useState<'closed' | 'loading' | 'open'>('closed');
   const [completingTaskId, setCompletingTaskId] = useState<string | null>(null);
+
+  const selectEnrollment = useCallback((enrollmentId: string) => {
+    if (selectionRef.current === enrollmentId) return;
+    selectionRef.current = enrollmentId;
+    setPrediction(null);
+    setLoadingDetail(Boolean(enrollmentId));
+    setStrategyStage('closed');
+    setSelectedEnrollment(enrollmentId);
+  }, []);
 
   // Form tạo yêu cầu trợ giúp
   const [showHelpForm, setShowHelpForm] = useState(false);
@@ -81,13 +91,13 @@ export const StudentPage: React.FC = () => {
       const data = await getStudentCoursesApi(apiBase);
       setCourses(data);
       setSelectedSemester('');
-      setSelectedEnrollment(data[0]?.enrollment_id || '');
+      selectEnrollment('');
     } catch (err) {
       addToast((err as Error).message, 'error', 5000);
     } finally {
       setLoading(false);
     }
-  }, [apiBase, addToast]);
+  }, [apiBase, addToast, selectEnrollment]);
 
   const loadTasks = useCallback(async () => {
     try {
@@ -117,8 +127,9 @@ export const StudentPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    let revealTimer: number | undefined;
     setPrediction(null);
-    setRadar(null);
+    setStrategyStage('closed');
     setTasks([]);
     setHelpRequests([]);
     setShowHelpForm(false);
@@ -126,25 +137,43 @@ export const StudentPage: React.FC = () => {
     setHelpContent('');
     if (!selectedEnrollment) { setLoadingDetail(false); return; }
     setLoadingDetail(true);
+    const startedAt = performance.now();
     Promise.allSettled([
       getStudentRiskPredictionApi(apiBase, selectedEnrollment),
-      getStudentRadarApi(apiBase, selectedEnrollment),
       getStudentTasksApi(apiBase, selectedEnrollment),
       getStudentHelpRequestsApi(apiBase, selectedEnrollment),
-    ]).then(([pred, radarData, courseTasks, courseHelp]) => {
+    ]).then(([pred, courseTasks, courseHelp]) => {
       if (cancelled) return;
-      if (pred.status === 'fulfilled') setPrediction(pred.value);
-      else addToast((pred.reason as Error).message, 'error', 5000);
-      if (radarData.status === 'fulfilled') setRadar(radarData.value);
-      else addToast((radarData.reason as Error).message, 'error', 5000);
-      if (courseTasks.status === 'fulfilled') setTasks(courseTasks.value);
-      else addToast((courseTasks.reason as Error).message, 'error', 5000);
-      if (courseHelp.status === 'fulfilled') setHelpRequests(courseHelp.value);
-      else addToast((courseHelp.reason as Error).message, 'error', 5000);
-      setLoadingDetail(false);
+      const showDetail = () => {
+        if (cancelled || selectionRef.current !== selectedEnrollment) return;
+        if (pred.status === 'fulfilled') setPrediction(pred.value);
+        else addToast((pred.reason as Error).message, 'error', 5000);
+        if (courseTasks.status === 'fulfilled') setTasks(courseTasks.value);
+        else addToast((courseTasks.reason as Error).message, 'error', 5000);
+        if (courseHelp.status === 'fulfilled') setHelpRequests(courseHelp.value);
+        else addToast((courseHelp.reason as Error).message, 'error', 5000);
+        setLoadingDetail(false);
+      };
+      const remaining = DETAIL_REVEAL_MS - (performance.now() - startedAt);
+      if (pred.status === 'fulfilled' && remaining > 0) {
+        revealTimer = window.setTimeout(showDetail, remaining);
+      } else {
+        showDetail();
+      }
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      window.clearTimeout(revealTimer);
+    };
   }, [selectedEnrollment, apiBase, addToast]);
+
+  useEffect(() => {
+    if (strategyStage !== 'loading') return;
+    const timer = window.setTimeout(() => {
+      if (selectionRef.current === selectedEnrollment) setStrategyStage('open');
+    }, DETAIL_REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [strategyStage, selectedEnrollment]);
 
   const semesters = useMemo(() => [...new Set(courses.map(course => course.code_presentation))]
     .sort((a, b) => b.localeCompare(a, 'vi', { numeric: true })), [courses]);
@@ -157,24 +186,17 @@ export const StudentPage: React.FC = () => {
     const course = courses.find(item => item.enrollment_id === studentEnrollmentToOpen);
     if (course) {
       setSelectedSemester(course.code_presentation);
-      setSelectedEnrollment(course.enrollment_id);
+      selectEnrollment(course.enrollment_id);
     } else {
       addToast('Không tìm thấy học phần của thông báo.', 'warning');
     }
     clearStudentEnrollmentToOpen();
-  }, [studentEnrollmentToOpen, loading, courses, addToast, clearStudentEnrollmentToOpen]);
+  }, [studentEnrollmentToOpen, loading, courses, addToast, clearStudentEnrollmentToOpen, selectEnrollment]);
   const changeSemester = (semester: string) => {
     const matching = semester ? courses.filter(course => course.code_presentation === semester) : courses;
     setSelectedSemester(semester);
     if (!matching.some(course => course.enrollment_id === selectedEnrollment)) {
-      const next = matching[0]?.enrollment_id || '';
-      setPrediction(null);
-      setRadar(null);
-      setTasks([]);
-      setHelpRequests([]);
-      setShowHelpForm(false);
-      setLoadingDetail(Boolean(next));
-      setSelectedEnrollment(next);
+      selectEnrollment('');
     }
   };
   const upcomingTasks = tasks.filter((t) => !t.is_completed);
@@ -317,8 +339,9 @@ export const StudentPage: React.FC = () => {
                 <button
                   key={c.enrollment_id}
                   type="button"
+                  aria-pressed={selectedEnrollment === c.enrollment_id}
                   disabled={sendingHelp || completingTaskId !== null}
-                  onClick={() => setSelectedEnrollment(c.enrollment_id)}
+                  onClick={() => selectEnrollment(c.enrollment_id)}
                   className={`w-full p-4 rounded-2xl border text-left transition-all ${
                     selectedEnrollment === c.enrollment_id
                       ? 'bg-cyan-500/10 border-cyan-500/40'
@@ -334,7 +357,6 @@ export const StudentPage: React.FC = () => {
                   <div className="text-[11px] text-slate-400 mt-1 truncate">{c.course_name}</div>
                   <div className="mt-1 text-[11px] text-slate-300">
                     {c.studied_credits} tín chỉ
-                    {c.final_result && <span className="text-brand-400"> — {c.final_result}</span>}
                   </div>
                 </button>
               ))}
@@ -343,11 +365,11 @@ export const StudentPage: React.FC = () => {
         </div>
 
         {/* Right: Risk details */}
-        <div className="lg:col-span-8 space-y-6">
+        <div hidden={!selectedEnrollment} className="lg:col-span-8 space-y-6">
           {loadingDetail ? (
-            <div className="flex items-center gap-2 text-slate-400 text-sm p-8">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Đang tải dự báo tại mốc Cutoff 75%…
+            <div role="status" className="flex items-center gap-2 text-slate-400 text-sm p-8">
+              <Loader2 aria-hidden="true" className="w-4 h-4 motion-safe:animate-spin" />
+              Đang tải dự báo cho {selectedCourse?.code_module}…
             </div>
           ) : prediction && prediction.risk_level !== 'NOT_PREDICTED' && prediction.risk_probability !== null ? (
             <>
@@ -395,13 +417,14 @@ export const StudentPage: React.FC = () => {
                           : 'bg-brand-500/20 text-brand-300'
                       }`}
                     >
-                      {prediction.risk_level === 'HIGH_RISK' ? 'NGUY CƠ CAO' : 'AN TOÀN'}
+                      {prediction.risk_level === 'HIGH_RISK' ? 'TRÊN NGƯỠNG' : 'DƯỚI NGƯỠNG'}
                     </span>
                     {prediction.data_source === 'synthetic_demo' && (
                       <p className="text-xs text-amber-300 mt-2">Dự báo từ dữ liệu minh họa</p>
                     )}
                     <div className="text-[10px] text-slate-500 mt-2 font-mono">
-                      {prediction.cutoff_stage} &bull; {prediction.model_version || 'Phiên bản chưa xác minh'}
+                      {prediction.cutoff_stage === 'CUTOFF_75' ? 'Mốc 75%' : prediction.cutoff_stage}
+                      {' • '}{prediction.model_version || 'Phiên bản chưa xác minh'}
                     </div>
                     {prediction.provenance_status === 'LEGACY_UNVERIFIED' && (
                       <p className="text-xs text-amber-400 mt-2">Kết quả cũ chưa đủ thông tin truy vết.</p>
@@ -410,38 +433,40 @@ export const StudentPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Recommendations */}
-              {prediction.pedagogical_recommendations.length > 0 && (
-                <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2 mb-3">
-                    <Lightbulb className="w-4 h-4 text-amber-400" />
-                    Khuyến nghị theo nguy cơ và chỉ số học tập
-                  </h3>
-                  <ul className="space-y-2 text-xs">
-                    {prediction.pedagogical_recommendations.map((rec, i) => (
-                      <li key={i} className="flex items-start gap-2 text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
+              {prediction.enrollment_id === selectedEnrollment && (
+                <div className="space-y-4">
+                  <button type="button" aria-expanded={strategyStage === 'open'}
+                    aria-controls="student-strategy" aria-disabled={strategyStage === 'loading'}
+                    onClick={() => {
+                      if (strategyStage !== 'loading') setStrategyStage(strategyStage === 'open' ? 'closed' : 'loading');
+                    }}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 aria-disabled:cursor-wait">
+                    {strategyStage === 'loading'
+                      ? <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
+                      : <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                    {strategyStage === 'loading' ? 'Đang mở gợi ý…'
+                      : strategyStage === 'open' ? 'Ẩn gợi ý chiến lược' : 'Gợi ý chiến lược'}
+                  </button>
+                  <span role="status" className="sr-only">
+                    {strategyStage === 'loading' ? 'Đang mở gợi ý chiến lược'
+                      : strategyStage === 'open' ? 'Đã mở gợi ý chiến lược' : ''}
+                  </span>
+                  <div id="student-strategy" hidden={strategyStage !== 'open'}>
+                    {strategyStage === 'open' && <StudentSupportPlanPanel key={selectedEnrollment} plan={prediction.support_plan} />}
+                  </div>
                 </div>
               )}
             </>
           ) : (
             <div className="p-8 rounded-2xl bg-slate-900/60 border border-slate-800 border-dashed text-center text-slate-400 text-sm">
-              {selectedEnrollment ? "Chưa có dự báo cho dữ liệu hiện tại của môn học. Cần chạy dự báo sau khi cập nhật tiến độ." : "Chọn một môn học để xem dự báo và radar."}
+              Chưa có dự báo cho dữ liệu hiện tại của môn học. Cần chạy dự báo sau khi cập nhật tiến độ.
             </div>
-          )}
-          {!loadingDetail && radar && <Radar6DCard radar={radar} />}
-          {!loadingDetail && selectedEnrollment && !radar && (
-            <p className="text-sm text-slate-400">Môn học chưa có dữ liệu radar.</p>
           )}
         </div>
       </div>
 
       {/* Tasks */}
-      <div>
+      <div hidden={!selectedEnrollment || loadingDetail}>
         <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-3 flex items-center gap-2">
           <ClipboardList className="w-4 h-4 text-brand-400" />
           Nhiệm vụ can thiệp — {selectedCourse?.code_module || 'chưa chọn môn'}
@@ -466,7 +491,7 @@ export const StudentPage: React.FC = () => {
                         : 'bg-brand-500/15 text-brand-300'
                     }`}
                   >
-                    {t.priority}
+                    {t.priority === 'HIGH' ? 'Cao' : t.priority === 'MEDIUM' ? 'Trung bình' : t.priority === 'LOW' ? 'Thấp' : t.priority}
                   </span>
                   <h4 className="mt-2 text-sm font-bold text-white">{t.title}</h4>
                   <p className="text-xs text-slate-400 mt-1">{t.description}</p>
@@ -514,7 +539,7 @@ export const StudentPage: React.FC = () => {
       </div>
 
       {/* Help requests */}
-      <div>
+      <div hidden={!selectedEnrollment || loadingDetail}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <HelpCircle className="w-4 h-4 text-cyan-400" />
@@ -614,115 +639,6 @@ export const StudentPage: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
-    </div>
-  );
-};
-
-/**
- * Biểu đồ Radar đối sánh năng lực 6D lấy trực tiếp từ dữ liệu
- * /api/v1/student/courses/{id}/radar của Backend.
- */
-const Radar6DCard: React.FC<{ radar: StudentRadarData }> = ({ radar }) => {
-  const dims = radar.dimensions;
-
-  const chart = useMemo(() => {
-    const n = dims.length;
-    const maxR = 100;
-    const cx = 120;
-    const cy = 110;
-    const pt = (value: number, index: number): [number, number] => {
-      const angle = (2 * Math.PI * index) / n - Math.PI / 2;
-      const r = Math.max(4, Math.min(maxR, value));
-      return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
-    };
-    const poly = (values: number[]) =>
-      values.map((v, i) => pt(v, i).join(',')).join(' ');
-    return { pt, poly, cx, cy, maxR };
-  }, [dims]);
-
-  if (dims.length === 0) return null;
-
-  return (
-    <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
-      <h3 className="text-sm font-bold text-white mb-1">
-        Đối sánh năng lực 6D{' '}
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-          Radar
-        </span>
-      </h3>
-      <p className="text-xs text-slate-400 mb-3">
-        {radar.code_module} so với mức chuẩn của nhóm sinh viên Khá/Giỏi
-      </p>
-
-      {radar.data_source === 'synthetic_demo' && (
-        <p className="text-xs text-amber-300 mb-3">Dữ liệu học tập minh họa</p>
-      )}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-        <svg viewBox="0 0 240 220" className="w-full max-w-xs mx-auto">
-          <g>
-            {[25, 50, 75, 100].map((lvl) => (
-              <polygon
-                key={lvl}
-                points={dims.map((_, i) => chart.pt(lvl, i).join(',')).join(' ')}
-                fill={lvl === 100 ? 'rgba(15,23,42,0.4)' : 'none'}
-                stroke="#1e293b"
-                strokeWidth="1"
-                strokeDasharray={lvl === 100 ? 'none' : '3,3'}
-              />
-            ))}
-            {dims.map((_, i) => {
-              const [x, y] = chart.pt(100, i);
-              return (
-                <line key={i} x1={chart.cx} y1={chart.cy} x2={x} y2={y} stroke="#334155" strokeWidth="1" />
-              );
-            })}
-            <polygon
-              points={dims.map((_, i) => chart.pt(100, i).join(',')).join(' ')}
-              fill="rgba(59,130,246,0.12)"
-              stroke="#60a5fa"
-              strokeWidth="2"
-              strokeDasharray="5,4"
-            />
-            <polygon
-              points={dims.map((_, i) => chart.pt(dims[i].percentile, i).join(',')).join(' ')}
-              fill="rgba(34,211,238,0.2)"
-              stroke="#22d3ee"
-              strokeWidth="2"
-            />
-            {dims.map((d, i) => {
-              const [x, y] = chart.pt(d.percentile, i);
-              return <circle key={i} cx={x} cy={y} r="4" fill="#22d3ee" stroke="#0f172a" strokeWidth="1.5" />;
-            })}
-          </g>
-        </svg>
-
-        <div className="space-y-2.5">
-          {dims.map((d) => (
-            <div key={d.metric} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-medium">{d.metric}</span>
-                <span className="text-slate-400 font-mono">
-                  {d.percentile.toFixed(0)}%
-                </span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${d.percentile < 50 ? 'bg-rose-500' : 'bg-cyan-400'}`}
-                  style={{ width: `${Math.min(100, d.percentile)}%` }}
-                />
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center gap-4 pt-1 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" /> Tôi
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full border border-blue-400 border-dashed bg-blue-400/30" /> Chuẩn giỏi
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   );

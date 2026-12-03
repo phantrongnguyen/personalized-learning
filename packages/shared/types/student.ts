@@ -90,7 +90,7 @@ export interface FeatureFieldDefinition {
   type: 'select' | 'number';
   options?: string[];
   default: string | number;
-  step?: number;
+  step?: 'any';
   min?: number;
   max?: number;
 }

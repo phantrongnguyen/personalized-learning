@@ -13,6 +13,7 @@ from models.ml import PredictionRun, MLModel
 from models.intervention import InterventionPlan, InterventionTask
 from models.help_request import StudentHelpRequest
 from services.risk_service import current_prediction
+from services.student_support_plan import build_student_support_plan
 
 
 async def get_student_profile_by_user_id(db: AsyncSession, user_id: uuid.UUID) -> Optional[StudentProfile]:
@@ -65,7 +66,7 @@ async def get_enrollment_prediction(
         .where(CoursePresentation.id == enr.presentation_id)
     )
     pres_res = await db.execute(pres_query)
-    _, course = pres_res.first()
+    presentation, course = pres_res.first()
 
     snap, pred = await current_prediction(db, enr.id)
     if pred is None:
@@ -78,18 +79,9 @@ async def get_enrollment_prediction(
             "pedagogical_recommendations": [], "provenance_status": "NOT_PREDICTED",
         }
 
-    # Sinh khuyến nghị sư phạm dựa trên rủi ro
-    recs = []
-    if pred.prediction_label == 1:
-        recs.append("Cảnh báo nguy cơ không đạt học phần tại mốc 75% thời lượng môn học.")
-        if snap.active_days_to_t < 20:
-            recs.append("Tăng cường độ chuyên cần: Đăng nhập hệ thống học tập tối thiểu 3 ngày/tuần.")
-        if snap.late_submissions_to_t > 0:
-            recs.append("Cải thiện tính đúng hạn: Khẩn trương nộp bù các bài tập TMA còn thiếu.")
-        if snap.clicks_recent_7 < 15:
-            recs.append("Ôn tập kiến thức trọng tâm bài giảng qua tài liệu PDF và slide hướng dẫn.")
-    else:
-        recs.append("Phong độ học tập ổn định, hãy duy trì lịch nộp bài tập đúng hạn để chuẩn bị thi cuối kỳ.")
+    model = await db.get(MLModel, pred.model_id) if pred.inference_context else None
+    support_plan = await build_student_support_plan(snap, presentation, pred, model)
+    raw_features = snap.raw_features_json if isinstance(snap.raw_features_json, dict) else {}
 
     return {
         "enrollment_id": enr.id,
@@ -103,8 +95,9 @@ async def get_enrollment_prediction(
         "provenance": pred.inference_context,
         "provenance_status": "VERIFIED" if pred.inference_context else "LEGACY_UNVERIFIED",
         "predicted_at": pred.created_at,
-        "pedagogical_recommendations": recs,
-        "data_source": (snap.raw_features_json or {}).get("data_source"),
+        "pedagogical_recommendations": [step["action"] for step in support_plan["steps"]],
+        "support_plan": support_plan,
+        "data_source": raw_features.get("data_source"),
     }
 
 

@@ -225,6 +225,25 @@ export interface StudentProfileDetail {
   studied_credits_total: number;
 }
 
+export interface StudentLearningIndicator {
+  key: string;
+  value: number;
+  reference: number | null;
+  observations: number | null;
+}
+
+export interface StudentSupportPlan {
+  status: 'available' | 'no_action' | 'insufficient_data';
+  cutoff_day?: number | null;
+  historical: boolean;
+  message: string | null;
+  factors: { label: string; contribution: number }[];
+  feature_contributions: Record<string, number>;
+  steps: { id: string; title: string; evidence: string; action: string; follow_up: string; metric_keys: string[] }[];
+  indicators: StudentLearningIndicator[];
+  reference_size: number | null;
+}
+
 export interface StudentRiskPrediction {
   data_source?: string | null;
   enrollment_id: string;
@@ -236,6 +255,7 @@ export interface StudentRiskPrediction {
   predicted_at: string | null;
   provenance_status: 'VERIFIED' | 'LEGACY_UNVERIFIED' | 'NOT_PREDICTED';
   pedagogical_recommendations: string[];
+  support_plan?: StudentSupportPlan | null;
 }
 
 export interface RadarDimensionItem {

@@ -66,6 +66,23 @@ BEGIN
         WHERE enrollment_id = v_enrollment
           AND raw_features_json ->> 'source' = 'demo-ui-2045230068'
     ) THEN
+        -- Correct only the original demo text, preserving edited tasks and completion status.
+        UPDATE intervention_tasks AS task
+        SET title = patch.title, description = patch.description, target_metric = patch.metric
+        FROM intervention_plans AS plan
+        JOIN prediction_runs AS run ON run.id = plan.prediction_run_id
+        JOIN student_feature_snapshots AS snapshot ON snapshot.id = run.snapshot_id
+        CROSS JOIN (VALUES
+            ('[DEMO] Duy tri lich hoc', 'Du lieu thu giao dien: hoc it nhat 3 ngay moi tuan.', '3 ngay/tuan',
+             '[DEMO] Duy trì lịch học', 'Dữ liệu thử giao diện: học ít nhất 3 ngày mỗi tuần.', '3 ngày/tuần'),
+            ('[DEMO] Hoan thanh bai tap', 'Du lieu thu giao dien: on tap va nop bai dung han.', 'Ty le nop bai >= 80%',
+             '[DEMO] Hoàn thành bài tập', 'Dữ liệu thử giao diện: ôn tập và nộp bài đúng hạn.', 'Tỷ lệ nộp bài ≥ 80%')
+        ) AS patch(old_title, old_description, old_metric, title, description, metric)
+        WHERE task.plan_id = plan.id AND plan.student_id = v_student
+          AND run.model_id = v_model AND snapshot.enrollment_id = v_enrollment
+          AND snapshot.raw_features_json ->> 'source' = 'demo-ui-2045230068'
+          AND (task.title, task.description, task.target_metric) =
+              (patch.old_title, patch.old_description, patch.old_metric);
         RAISE NOTICE 'Du lieu demo da ton tai; khong chen lap.';
         RETURN;
     END IF;
@@ -90,16 +107,16 @@ BEGIN
         (prediction_run_id, student_id, status, target_completion_date,
          advisor_note_summary)
     VALUES (v_prediction, v_student, 'ACTIVE', CURRENT_DATE + 14,
-            '[DEMO] Ke hoach gia lap de kiem tra giao dien')
+            '[DEMO] Kế hoạch giả lập để kiểm tra giao diện')
     RETURNING id INTO v_plan;
 
     INSERT INTO intervention_tasks
         (plan_id, category, priority, title, description, target_metric)
     VALUES
-        (v_plan, 'CHUYEN_CAN', 'HIGH', '[DEMO] Duy tri lich hoc',
-         'Du lieu thu giao dien: hoc it nhat 3 ngay moi tuan.', '3 ngay/tuan'),
-        (v_plan, 'HOC_THUAT', 'MEDIUM', '[DEMO] Hoan thanh bai tap',
-         'Du lieu thu giao dien: on tap va nop bai dung han.', 'Ty le nop bai >= 80%');
+        (v_plan, 'CHUYEN_CAN', 'HIGH', '[DEMO] Duy trì lịch học',
+         'Dữ liệu thử giao diện: học ít nhất 3 ngày mỗi tuần.', '3 ngày/tuần'),
+        (v_plan, 'HOC_THUAT', 'MEDIUM', '[DEMO] Hoàn thành bài tập',
+         'Dữ liệu thử giao diện: ôn tập và nộp bài đúng hạn.', 'Tỷ lệ nộp bài ≥ 80%');
 END $$;
 
 COMMIT;

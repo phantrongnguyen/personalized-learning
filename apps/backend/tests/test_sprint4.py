@@ -47,7 +47,8 @@ async def test_sprint_4_student_interactive():
         assert risk_res.status_code == 200, risk_res.text
         risk_data = risk_res.json()
         assert risk_data["risk_level"] == "HIGH_RISK"
-        assert len(risk_data["pedagogical_recommendations"]) >= 1
+        assert risk_data["support_plan"]["status"] == "insufficient_data"
+        assert risk_data["support_plan"]["steps"] == risk_data["pedagogical_recommendations"] == []
 
         # 5. Sinh viên xem Biểu đồ Radar Năng lực 6 chiều đối sánh Benchmark Top 25% (/api/v1/student/courses/{id}/radar)
         radar_res = await client.get(f"/api/v1/student/courses/{enrollment_id}/radar", headers=stu_headers)

@@ -5,7 +5,7 @@ import { DEFAULT_FEATURES } from '@shared/constants';
 import { predictStudentRisk } from '../services/api';
 import { generateInterventions } from '../utils/recommendations';
 
-import { FeatureForm } from '../components/dashboard/FeatureForm';
+import { FEATURE_FORM_ID, FeatureForm } from '../components/dashboard/FeatureForm';
 import { RiskGauge } from '../components/dashboard/RiskGauge';
 import { HistoryTable } from '../components/dashboard/HistoryTable';
 import { RadarCompetencyChart } from '../components/recommendation/RadarCompetencyChart';
@@ -105,7 +105,8 @@ export const DashboardPage: React.FC = () => {
                 trái hoặc nạp mẫu thử nghiệm để xem kết quả đánh giá nguy cơ và đề xuất giải pháp.
               </p>
               <button
-                onClick={handlePredict}
+                type="submit"
+                form={FEATURE_FORM_ID}
                 disabled={loading}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
               >

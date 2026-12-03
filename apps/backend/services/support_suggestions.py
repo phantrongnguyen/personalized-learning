@@ -48,37 +48,46 @@ def validated_assessment_details(snapshot, metadata, cutoff_day):
     return records
 
 
-def evaluate_suggestions(snapshot, presentation, today=None):
-    warnings = []
-    suggestions = []
+def confirmed_support_window(snapshot, presentation, today=None):
     if snapshot is None or snapshot.cutoff_stage != "CUTOFF_75":
-        return "insufficient_data", suggestions, warnings + ["Chưa có snapshot hợp lệ tại cutoff 75%."], None
+        return None, ("insufficient_data", ["Chưa có snapshot hợp lệ tại cutoff 75%."], None)
 
     raw_features = snapshot.raw_features_json
     metadata = raw_features.get("support_evidence") if isinstance(raw_features, dict) else None
     if not presentation or not presentation.module_presentation_length or presentation.module_presentation_length <= 0:
-        return "insufficient_data", suggestions, warnings + ["Thiếu độ dài học phần hợp lệ."], None
+        return None, ("insufficient_data", ["Thiếu độ dài học phần hợp lệ."], None)
     cutoff_day = floor(presentation.module_presentation_length * 0.75)
     relative = is_historical_oulad(metadata)
     if isinstance(metadata, dict) and metadata.get("timeline") == "relative_course_day" and not relative:
-        return "insufficient_data", suggestions, ["Nguồn OULAD lịch sử chưa được xác nhận đầy đủ."], None
+        return None, ("insufficient_data", ["Nguồn OULAD lịch sử chưa được xác nhận đầy đủ."], None)
     if (not isinstance(metadata, dict) or type(metadata.get("snapshot_day")) is not int
             or metadata["snapshot_day"] != cutoff_day or (not relative and not presentation.start_date)
             or not isinstance(metadata.get("source"), str) or not metadata["source"].strip()
             or not isinstance(metadata.get("confirmed_at"), str) or not metadata["confirmed_at"].strip()):
-        return "insufficient_data", suggestions, warnings + ["Thiếu ngày cutoff hoặc nguồn/xác nhận dữ liệu; không dùng thời gian ghi snapshot làm ngày quan sát."], None
+        return None, ("insufficient_data", ["Thiếu ngày cutoff hoặc nguồn/xác nhận dữ liệu; không dùng thời gian ghi snapshot làm ngày quan sát."], None)
 
     try:
         confirmed_at = datetime.fromisoformat(metadata["confirmed_at"])
     except ValueError:
-        return "insufficient_data", suggestions, warnings + ["Thời điểm xác nhận không hợp lệ."], None
+        return None, ("insufficient_data", ["Thời điểm xác nhận không hợp lệ."], None)
     if confirmed_at.tzinfo is None or confirmed_at > datetime.now(timezone.utc):
-        return "insufficient_data", suggestions, warnings + ["Thời điểm xác nhận phải có múi giờ và không ở tương lai."], None
+        return None, ("insufficient_data", ["Thời điểm xác nhận phải có múi giờ và không ở tương lai."], None)
     cutoff_date = None if relative else presentation.start_date + timedelta(days=cutoff_day)
     if not relative and (confirmed_at.date() < cutoff_date or snapshot.created_at.date() < cutoff_date):
-        return "insufficient_data", suggestions, warnings + ["Xác nhận hoặc bản ghi snapshot có trước ngày cutoff; không thể xác nhận dữ liệu đến cutoff."], cutoff_date
+        return None, ("insufficient_data", ["Xác nhận hoặc bản ghi snapshot có trước ngày cutoff; không thể xác nhận dữ liệu đến cutoff."], cutoff_date)
     if cutoff_date is not None and cutoff_date > (today or date.today()):
-        return "abstained", suggestions, warnings + ["Ngày cutoff ở tương lai; cần kiểm tra lại mốc quan sát."], cutoff_date
+        return None, ("abstained", ["Ngày cutoff ở tương lai; cần kiểm tra lại mốc quan sát."], cutoff_date)
+    return (metadata, cutoff_day, cutoff_date, relative), None
+
+
+def evaluate_suggestions(snapshot, presentation, today=None):
+    window, failure = confirmed_support_window(snapshot, presentation, today)
+    if failure:
+        state, warnings, cutoff_date = failure
+        return state, [], warnings, cutoff_date
+    metadata, cutoff_day, cutoff_date, relative = window
+    warnings = []
+    suggestions = []
     if relative:
         warnings.append("OULAD là dữ liệu lịch sử theo ngày tương đối; không thể suy ra ngày lịch hoặc tình hình hiện tại của sinh viên HUIT.")
         warnings.append("Không có ánh xạ bài đánh giá với chủ đề/rubric; không xác định điểm yếu kiến thức cụ thể.")

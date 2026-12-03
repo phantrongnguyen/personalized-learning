@@ -1,0 +1,394 @@
+{
+  "cutoff_fraction": 0.75,
+  "source": "OULAD research snapshot",
+  "snapshot_sha256": "3b5f0ad6fbb71b7a91c9f5cbaa978c3d514354dbf66d16fba43a2c75c8eaa318",
+  "split": "train",
+  "split_seed": 41,
+  "final_result": "Distinction",
+  "source_sha256": {
+    "studentInfo": "ebeed77fdafea13a2c4666ef961c9dd8be0e78975833666501d15d3c898edd16",
+    "studentRegistration": "991da9d85bb0f0315cc3c661627efeea5a9d880f9e90d2c8444ce21e55dee2a0",
+    "courses": "04d8c280a66b3a70ae106f89dbdb7d2f477a44b6b59afaa3630655352fae4442",
+    "assessments": "e2712d4863163318dacdfbeaa4d06e32c2960770872a3de09e34a141a96bac20",
+    "studentAssessment": "b1f7fbf1b76ee2d8ca134c6077e393c41ab0f66ce30826161396d55df95b0a6e",
+    "studentVle": "b5ce7c6ef7ce25d16b558865def73724f810ce064cfa132e68fa36d1879762f1",
+    "vle": "7cf37bfac6acd5a6c3e87658afe2813228e61ca3e38a79523f48ce3e201cf818"
+  },
+  "statistic": "median",
+  "cohorts": {
+    "AAA/2013J": {
+      "cutoff_day": 201,
+      "sample_size": 16,
+      "medians": {
+        "clicks_recent_7": 37.0,
+        "clicks_recent_30": 208.0,
+        "days_since_last_activity": 0.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 2204.0,
+        "clicks_resource_to_t": 17.0,
+        "clicks_url_to_t": 71.0,
+        "active_days_to_t": 138.0,
+        "active_day_ratio": 0.686567,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "AAA/2014J": {
+      "cutoff_day": 201,
+      "sample_size": 17,
+      "medians": {
+        "clicks_recent_7": 28.0,
+        "clicks_recent_30": 168.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 1.0,
+        "total_clicks_to_t": 2055.0,
+        "clicks_resource_to_t": 13.0,
+        "clicks_url_to_t": 35.0,
+        "active_days_to_t": 113.0,
+        "active_day_ratio": 0.562189,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "BBB/2013B": {
+      "cutoff_day": 180,
+      "sample_size": 99,
+      "medians": {
+        "clicks_recent_7": 20.0,
+        "clicks_recent_30": 98.0,
+        "days_since_last_activity": 2.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 4.0,
+        "total_clicks_to_t": 948.0,
+        "clicks_resource_to_t": 22.0,
+        "clicks_url_to_t": 13.0,
+        "active_days_to_t": 75.0,
+        "active_day_ratio": 0.416667,
+        "assessments_submitted_to_t": 9.0
+      }
+    },
+    "BBB/2013J": {
+      "cutoff_day": 201,
+      "sample_size": 110,
+      "medians": {
+        "clicks_recent_7": 15.0,
+        "clicks_recent_30": 68.5,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 4.0,
+        "total_clicks_to_t": 836.5,
+        "clicks_resource_to_t": 16.0,
+        "clicks_url_to_t": 24.5,
+        "active_days_to_t": 73.0,
+        "active_day_ratio": 0.363184,
+        "assessments_submitted_to_t": 9.0
+      }
+    },
+    "BBB/2014B": {
+      "cutoff_day": 175,
+      "sample_size": 125,
+      "medians": {
+        "clicks_recent_7": 5.0,
+        "clicks_recent_30": 71.0,
+        "days_since_last_activity": 3.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 4.0,
+        "total_clicks_to_t": 647.0,
+        "clicks_resource_to_t": 16.0,
+        "clicks_url_to_t": 19.0,
+        "active_days_to_t": 53.0,
+        "active_day_ratio": 0.302857,
+        "assessments_submitted_to_t": 9.0
+      }
+    },
+    "BBB/2014J": {
+      "cutoff_day": 196,
+      "sample_size": 121,
+      "medians": {
+        "clicks_recent_7": 29.0,
+        "clicks_recent_30": 139.0,
+        "days_since_last_activity": 2.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 1134.0,
+        "clicks_resource_to_t": 34.0,
+        "clicks_url_to_t": 1.0,
+        "active_days_to_t": 52.0,
+        "active_day_ratio": 0.265306,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "CCC/2014B": {
+      "cutoff_day": 180,
+      "sample_size": 144,
+      "medians": {
+        "clicks_recent_7": 11.0,
+        "clicks_recent_30": 109.0,
+        "days_since_last_activity": 1.5,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 3.0,
+        "total_clicks_to_t": 1455.5,
+        "clicks_resource_to_t": 64.0,
+        "clicks_url_to_t": 8.0,
+        "active_days_to_t": 77.0,
+        "active_day_ratio": 0.427778,
+        "assessments_submitted_to_t": 6.0
+      }
+    },
+    "CCC/2014J": {
+      "cutoff_day": 201,
+      "sample_size": 207,
+      "medians": {
+        "clicks_recent_7": 23.0,
+        "clicks_recent_30": 101.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 3.0,
+        "total_clicks_to_t": 1448.0,
+        "clicks_resource_to_t": 62.0,
+        "clicks_url_to_t": 8.0,
+        "active_days_to_t": 80.0,
+        "active_day_ratio": 0.39801,
+        "assessments_submitted_to_t": 6.0
+      }
+    },
+    "DDD/2013B": {
+      "cutoff_day": 180,
+      "sample_size": 35,
+      "medians": {
+        "clicks_recent_7": 14.0,
+        "clicks_recent_30": 132.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 6.0,
+        "total_clicks_to_t": 1524.0,
+        "clicks_resource_to_t": 73.0,
+        "clicks_url_to_t": 64.0,
+        "active_days_to_t": 107.0,
+        "active_day_ratio": 0.594444,
+        "assessments_submitted_to_t": 11.0
+      }
+    },
+    "DDD/2013J": {
+      "cutoff_day": 195,
+      "sample_size": 67,
+      "medians": {
+        "clicks_recent_7": 15.0,
+        "clicks_recent_30": 101.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 1414.0,
+        "clicks_resource_to_t": 58.0,
+        "clicks_url_to_t": 32.0,
+        "active_days_to_t": 109.0,
+        "active_day_ratio": 0.558974,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "DDD/2014B": {
+      "cutoff_day": 180,
+      "sample_size": 80,
+      "medians": {
+        "clicks_recent_7": 12.5,
+        "clicks_recent_30": 114.5,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 1212.0,
+        "clicks_resource_to_t": 58.0,
+        "clicks_url_to_t": 25.0,
+        "active_days_to_t": 92.5,
+        "active_day_ratio": 0.513889,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "DDD/2014J": {
+      "cutoff_day": 196,
+      "sample_size": 72,
+      "medians": {
+        "clicks_recent_7": 20.5,
+        "clicks_recent_30": 93.5,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 1075.5,
+        "clicks_resource_to_t": 56.5,
+        "clicks_url_to_t": 31.0,
+        "active_days_to_t": 96.0,
+        "active_day_ratio": 0.489796,
+        "assessments_submitted_to_t": 6.0
+      }
+    },
+    "EEE/2013J": {
+      "cutoff_day": 201,
+      "sample_size": 87,
+      "medians": {
+        "clicks_recent_7": 9.0,
+        "clicks_recent_30": 161.0,
+        "days_since_last_activity": 2.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 2141.0,
+        "clicks_resource_to_t": 12.0,
+        "clicks_url_to_t": 56.0,
+        "active_days_to_t": 97.0,
+        "active_day_ratio": 0.482587,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "EEE/2014B": {
+      "cutoff_day": 180,
+      "sample_size": 54,
+      "medians": {
+        "clicks_recent_7": 13.0,
+        "clicks_recent_30": 166.5,
+        "days_since_last_activity": 2.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 1883.5,
+        "clicks_resource_to_t": 19.5,
+        "clicks_url_to_t": 58.5,
+        "active_days_to_t": 92.5,
+        "active_day_ratio": 0.513889,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "EEE/2014J": {
+      "cutoff_day": 201,
+      "sample_size": 113,
+      "medians": {
+        "clicks_recent_7": 45.0,
+        "clicks_recent_30": 158.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 2246.0,
+        "clicks_resource_to_t": 15.0,
+        "clicks_url_to_t": 37.0,
+        "active_days_to_t": 107.0,
+        "active_day_ratio": 0.532338,
+        "assessments_submitted_to_t": 4.0
+      }
+    },
+    "FFF/2013B": {
+      "cutoff_day": 180,
+      "sample_size": 87,
+      "medians": {
+        "clicks_recent_7": 85.0,
+        "clicks_recent_30": 551.0,
+        "days_since_last_activity": 0.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 4039.0,
+        "clicks_resource_to_t": 45.0,
+        "clicks_url_to_t": 47.0,
+        "active_days_to_t": 121.0,
+        "active_day_ratio": 0.672222,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "FFF/2013J": {
+      "cutoff_day": 201,
+      "sample_size": 129,
+      "medians": {
+        "clicks_recent_7": 51.0,
+        "clicks_recent_30": 348.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 4108.0,
+        "clicks_resource_to_t": 43.0,
+        "clicks_url_to_t": 40.0,
+        "active_days_to_t": 130.0,
+        "active_day_ratio": 0.646766,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "FFF/2014B": {
+      "cutoff_day": 180,
+      "sample_size": 75,
+      "medians": {
+        "clicks_recent_7": 99.0,
+        "clicks_recent_30": 463.0,
+        "days_since_last_activity": 0.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 3501.0,
+        "clicks_resource_to_t": 35.0,
+        "clicks_url_to_t": 40.0,
+        "active_days_to_t": 120.0,
+        "active_day_ratio": 0.666667,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "FFF/2014J": {
+      "cutoff_day": 201,
+      "sample_size": 171,
+      "medians": {
+        "clicks_recent_7": 91.0,
+        "clicks_recent_30": 393.0,
+        "days_since_last_activity": 1.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 3848.0,
+        "clicks_resource_to_t": 38.0,
+        "clicks_url_to_t": 42.0,
+        "active_days_to_t": 129.0,
+        "active_day_ratio": 0.641791,
+        "assessments_submitted_to_t": 5.0
+      }
+    },
+    "GGG/2013J": {
+      "cutoff_day": 195,
+      "sample_size": 100,
+      "medians": {
+        "clicks_recent_7": 12.0,
+        "clicks_recent_30": 103.5,
+        "days_since_last_activity": 3.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 525.0,
+        "clicks_resource_to_t": 20.5,
+        "clicks_url_to_t": 0.0,
+        "active_days_to_t": 37.0,
+        "active_day_ratio": 0.189744,
+        "assessments_submitted_to_t": 3.0
+      }
+    },
+    "GGG/2014B": {
+      "cutoff_day": 180,
+      "sample_size": 98,
+      "medians": {
+        "clicks_recent_7": 12.5,
+        "clicks_recent_30": 87.0,
+        "days_since_last_activity": 3.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 445.5,
+        "clicks_resource_to_t": 16.0,
+        "clicks_url_to_t": 0.0,
+        "active_days_to_t": 30.0,
+        "active_day_ratio": 0.166667,
+        "assessments_submitted_to_t": 3.0
+      }
+    },
+    "GGG/2014J": {
+      "cutoff_day": 201,
+      "sample_size": 92,
+      "medians": {
+        "clicks_recent_7": 31.0,
+        "clicks_recent_30": 116.0,
+        "days_since_last_activity": 2.0,
+        "submission_rate": 1.0,
+        "late_submissions_to_t": 0.0,
+        "total_clicks_to_t": 551.0,
+        "clicks_resource_to_t": 21.5,
+        "clicks_url_to_t": 0.0,
+        "active_days_to_t": 40.5,
+        "active_day_ratio": 0.201493,
+        "assessments_submitted_to_t": 3.0
+      }
+    }
+  }
+}

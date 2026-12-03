@@ -51,7 +51,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'studied_credits (Tổng tín chỉ kỳ này)',
     type: 'number',
     default: 60,
-    step: 5,
     min: 1,
     max: 300,
   },
@@ -62,7 +61,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'date_registration (Số âm = trước khai giảng)',
     type: 'number',
     default: -10,
-    step: 1,
   },
 
   // Nhóm: Hoạt động học tập trực tuyến (VLE)
@@ -73,7 +71,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'total_clicks_to_t (Đến mốc 75%)',
     type: 'number',
     default: 1200,
-    step: 10,
     min: 0,
   },
   {
@@ -83,7 +80,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'clicks_resource_to_t',
     type: 'number',
     default: 350,
-    step: 10,
     min: 0,
   },
   {
@@ -93,7 +89,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'clicks_url_to_t',
     type: 'number',
     default: 180,
-    step: 10,
     min: 0,
   },
   {
@@ -103,17 +98,16 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'active_days_to_t (Số ngày tương tác LMS)',
     type: 'number',
     default: 60,
-    step: 1,
     min: 0,
   },
   {
     key: 'active_day_ratio',
     group: 'activity',
-    label: 'Tỉ lệ ngày hoạt động',
+    label: 'Tỷ lệ ngày hoạt động',
     hint: 'active_day_ratio (0.0 – 1.0)',
     type: 'number',
     default: 0.5,
-    step: 0.05,
+    step: 'any',
     min: 0,
     max: 1,
   },
@@ -124,7 +118,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'days_since_last_activity',
     type: 'number',
     default: 5,
-    step: 1,
     min: 0,
   },
   {
@@ -134,7 +127,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'clicks_recent_7 (Đo lường độ tích cực gần nhất)',
     type: 'number',
     default: 60,
-    step: 5,
     min: 0,
   },
   {
@@ -144,7 +136,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'clicks_recent_30',
     type: 'number',
     default: 300,
-    step: 10,
     min: 0,
   },
 
@@ -156,7 +147,6 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'assessments_submitted_to_t',
     type: 'number',
     default: 4,
-    step: 1,
     min: 0,
   },
   {
@@ -166,17 +156,16 @@ export const FIELDS: FeatureFieldDefinition[] = [
     hint: 'late_submissions_to_t',
     type: 'number',
     default: 1,
-    step: 1,
     min: 0,
   },
   {
     key: 'submission_rate',
     group: 'assessment',
-    label: 'Tỉ lệ hoàn thành bài',
+    label: 'Tỷ lệ hoàn thành bài',
     hint: 'submission_rate (0.0 – 1.0)',
     type: 'number',
     default: 0.7,
-    step: 0.05,
+    step: 'any',
     min: 0,
     max: 1,
   },

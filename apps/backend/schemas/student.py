@@ -47,6 +47,39 @@ class StudentCourseItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class SupportPlanFactor(BaseModel):
+    label: str
+    contribution: float
+
+
+class SupportPlanStep(BaseModel):
+    id: str
+    title: str
+    evidence: str
+    action: str
+    follow_up: str
+    metric_keys: list[str] = Field(default_factory=list)
+
+
+class StudentLearningIndicator(BaseModel):
+    key: str
+    value: float
+    reference: float | None = None
+    observations: int | None = None
+
+
+class StudentSupportPlanOut(BaseModel):
+    status: Literal["available", "no_action", "insufficient_data"]
+    cutoff_day: int | None = None
+    historical: bool = False
+    message: str | None = None
+    factors: list[SupportPlanFactor]
+    feature_contributions: dict[str, float] = Field(default_factory=dict)
+    steps: list[SupportPlanStep]
+    indicators: list[StudentLearningIndicator] = Field(default_factory=list)
+    reference_size: int | None = None
+
+
 class RiskPredictionOut(BaseModel):
     enrollment_id: uuid.UUID
     code_module: str
@@ -60,6 +93,7 @@ class RiskPredictionOut(BaseModel):
     provenance: PredictionProvenance | None = None
     provenance_status: Literal["VERIFIED", "LEGACY_UNVERIFIED", "NOT_PREDICTED"]
     pedagogical_recommendations: List[str] = []
+    support_plan: StudentSupportPlanOut | None = None
     data_source: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
